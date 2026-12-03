@@ -60,18 +60,20 @@ def failing_api(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch)
 
 def assert_key_not_leaked(
     app: Any, outputs: tuple[str, str, str], capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
-) -> None:
+) -> tuple[str, str]:
     for text in outputs:
         assert KEY not in text
     out, err = capsys.readouterr()
     assert KEY not in out
     assert KEY not in err
+    assert KEY not in caplog.text
     for record in caplog.records:
         assert KEY not in record.getMessage()
         assert KEY not in repr(record.args)
         assert KEY not in (record.exc_text or "")
     assert not [name for name, value in os.environ.items() if KEY in value]
     assert not [name for name, value in vars(app).items() if isinstance(value, str) and KEY in value]
+    return out, err
 
 
 # 1 and 2: no key, no request, no dataset load, even with an owner key in the environment.
@@ -141,6 +143,73 @@ def test_key_the_sdk_refuses_makes_no_request(app: Any, api: MockAPI, loads: lis
     assert message.startswith("OpamiProtectError: ")
     assert bad not in message
     assert (scores, examples) == ("", "")
+    assert api.texts == []
+
+
+def assert_no_traceback(out: str, err: str, caplog: pytest.LogCaptureFixture) -> None:
+    assert "Traceback (most recent call last)" not in out
+    assert "Traceback (most recent call last)" not in err
+    assert not [record for record in caplog.records if record.exc_info]
+
+
+# Any failure after the empty-key check comes back as scrubbed text; nothing leaves run().
+@pytest.mark.parametrize("stage", ["load_sample", "clean", "score"])
+def test_any_failure_is_returned_scrubbed(
+    app: Any,
+    api: MockAPI,
+    loads: list[int],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+    stage: str,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+
+    def boom(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError(f"{stage} broke while using {KEY}")
+
+    monkeypatch.setattr(app, stage, boom)
+
+    outputs = app.run(5, f"  {KEY}  ")
+
+    assert outputs == (f"RuntimeError: {stage} broke while using [your key]", "", "")
+    if stage == "score":
+        assert len(api.texts) == 3
+        assert set(api.auth_headers) == {"Bearer " + KEY}
+    else:
+        assert api.texts == []
+    out, err = assert_key_not_leaked(app, outputs, capsys, caplog)
+    assert_no_traceback(out, err, caplog)
+
+
+def test_non_sdk_error_inside_map_is_scrubbed(
+    app: Any,
+    api: MockAPI,
+    loads: list[int],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+
+    def boom(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError(f"Illegal header value b'Bearer {KEY}'")
+
+    monkeypatch.setattr(OpamiProtect, "protect", boom)
+
+    outputs = app.run(5, KEY)
+
+    assert outputs == ("RuntimeError: Illegal header value b'Bearer [your key]'", "", "")
+    assert api.texts == []
+    out, err = assert_key_not_leaked(app, outputs, capsys, caplog)
+    assert_no_traceback(out, err, caplog)
+
+
+def test_bad_row_count_is_returned_not_raised(app: Any, api: MockAPI, loads: list[int]) -> None:
+    message, scores, examples = app.run(float("nan"), KEY)
+    assert message.startswith("ValueError: ")
+    assert (scores, examples) == ("", "")
+    assert loads == []
     assert api.texts == []
 
 

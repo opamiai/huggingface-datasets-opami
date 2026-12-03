@@ -76,7 +76,7 @@ The notebook prints the misses and false positives of each run; read them before
 
 `opami_recipe.py` is the one source of the helper code. `python scripts/build.py` writes it into the notebook and copies it to `space/`; `python scripts/build.py --check` fails if they are out of date.
 
-The tests use a local mock of `POST /v1/detect` and a three-row fixture in the dataset's format (`tests/fixtures/sample.jsonl`). They need no key and no network (connections other than to this machine are refused). They check the `map()` output, the before/after counts, the precision and recall maths on hand-made spans, that the notebook runs top to bottom, and the Space's flow. The Space tests also prove that it makes no call without a pasted key (even with `OPAMI_API_KEY` set), sends the pasted key and no other, and shows the key in no output, log line or error message.
+The tests use a local mock of `POST /v1/detect` and a three-row fixture in the dataset's format (`tests/fixtures/sample.jsonl`). They need no key and no network (connections other than to this machine are refused). They check the `map()` output, the before/after counts, the precision and recall maths on hand-made spans, that the notebook runs top to bottom, and the Space's flow. The Space tests also prove that it makes no call without a pasted key (even with `OPAMI_API_KEY` set), sends the pasted key and no other, and shows the key in no output, log line or error message, also when the dataset load, the cleaning or the scoring fails with an error that is not from the SDK.
 
 ```sh
 uv sync

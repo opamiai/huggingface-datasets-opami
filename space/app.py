@@ -2,7 +2,8 @@
 
 The same flow as the notebook. The Space has no key of its own: each visitor
 pastes their own Opami Protect key, which is used for that one click and then
-dropped. It is not stored, logged or shown. Each row is one paid API call on
+dropped. It is not stored, logged or shown. A failure is shown as its error type and message
+with the key replaced, never as a traceback in the Space log. Each row is one paid API call on
 the visitor's key, so one click cleans at most MAX_ROWS rows.
 """
 
@@ -41,18 +42,20 @@ def run(n_rows: float, api_key: str | None) -> tuple[str, str, str]:
     key = (api_key or "").strip()
     if not key:
         return (NEED_KEY, "", "")
-    from opami_protect import OpamiProtect, OpamiProtectError
-
-    n = max(1, min(int(n_rows), MAX_ROWS))
-    ds = load_sample(n)
+    # Every failure comes back as text. Gradio prints a traceback for any exception that
+    # leaves run(), and on a public Space anyone can read that log.
     try:
+        from opami_protect import OpamiProtect
+
+        n = max(1, min(int(n_rows), MAX_ROWS))
+        ds = load_sample(n)
         # Always pass api_key=: without it the SDK would fall back to an environment key.
         with OpamiProtect(api_key=key) as client:
             cleaned = clean(ds, client)
-    except OpamiProtectError as exc:
+        report = score(ds, cleaned)
+        return format_counts(report), format_scores(report), format_examples(report, cleaned)
+    except Exception as exc:
         return (safe_error(exc, key), "", "")
-    report = score(ds, cleaned)
-    return format_counts(report), format_scores(report), format_examples(report, cleaned)
 
 
 def build_ui():  # type: ignore[no-untyped-def]
