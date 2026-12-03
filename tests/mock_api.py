@@ -65,7 +65,7 @@ def detect(body: dict[str, Any]) -> dict[str, Any]:
         "request_id": "req_mock",
         "model": body.get("model", "protect-v1"),
         "detections": detections,
-        "usage": {"characters": len(text), "cost_usd": "0"},
+        "usage": {"characters": len(text), "cost_eur": "0"},
     }
     if body.get("output") == "placeholders":
         result["placeholder_text"] = "".join(out)
