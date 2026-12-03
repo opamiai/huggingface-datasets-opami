@@ -64,8 +64,8 @@ number, IBAN, SSN, password and API key was fully redacted.
 spans overlap no label. Part of that is real private data the labels leave out: in row 0 the \
 name `SCARPETTA,COSTANZO` and the address are not labelled, only the employee ID. Part is \
 detail the dataset never labels, such as amounts (559 spans), dates and cities. And part is \
-over-redaction: 1,161 spans came back typed `unknown`, many of them field tags in SWIFT messages \
-such as `:20:MT799` or `:25:041122`, which leaves structured messages mostly placeholders.
+over-redaction: 1,161 spans came back typed `unknown`, among them the field tags of the SWIFT message in row 0 \
+(`:20:MT799`, `:25:041122`), which turns that message into mostly placeholders.
 - **Types can be wrong even when the text is covered.** In row 0 the address \
 `441 JULIE SQUARES, SOUTH KAREN` came back as a postcode and two cities, and `SCARPETTA,COSTANZO` came back as two \
 separate names. Matching here ignores the type, so this does not lower the scores.
