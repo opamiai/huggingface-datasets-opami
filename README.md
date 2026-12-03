@@ -52,13 +52,25 @@ On Hugging Face, set `OPAMI_API_KEY` as a Space secret. Every click spends credi
 
 ## Honest limits
 
-The notebook prints the misses and false positives of each run; read them before trusting the numbers. What the data shows:
+From our own run of the notebook on 3 December 2026 (`opami-protect` 0.1.0, the same 200 rows, 4,344 spans redacted):
 
-- **The labels are incomplete, so precision is a lower bound.** The dataset does not label every private detail. In row 0, for example, the person name `SCARPETTA,COSTANZO` and the street address are not labelled; only the employee ID is. A correct redaction of an unlabelled detail counts against precision here.
-- **The type lists differ.** Opami Protect has 159 types (such as `financial.amount`, `banking.invoice` or `person.role`); the dataset has 29 labels. Matching ignores the type.
+| | Result |
+|---|---|
+| Precision (overlaps a label) | 24.1% (1,049 of 4,344) |
+| Precision, exact boundaries | 15.9% (690 of 4,344) |
+| Recall (fully redacted) | 86.0% (777 of 903) |
+| Recall, at least partly redacted | 96.9% |
+| Labelled spans left in the text | 126 (28 missed, 98 partly redacted) |
+
+The notebook prints the misses and false positives of each run; read them before trusting the numbers. What this run and the data show:
+
+- **Addresses and phone numbers are the weak spot.** Of 152 labelled street addresses, 75 were missed or only partly redacted (for example `8370 Thomas Mall, 19852, Kelseymouth` in row 2 and `123 Main Street, New York, NY 10001, USA` in row 9); of 31 phone numbers, 14. Most of what is left (98 of 126 spans overall) is partial: Opami Protect often splits an address into postcode, city and region, and any part not covered stays readable. Names (13 of 278 left) and companies (17 of 214) did better, and every labelled card number, IBAN, SSN, password and API key was fully redacted.
+- **It redacts far more than the labels mark, so precision is low.** 3,295 of the 4,344 redacted spans overlap no label. Part of that is real private data the labels leave out: in row 0 the name `SCARPETTA,COSTANZO` and the address are not labelled, only the employee ID. Part is detail the dataset never labels, such as amounts (559 spans), dates and cities. And part is over-redaction: 1,161 spans came back typed `unknown`, many of them field tags in SWIFT messages such as `:20:MT799` or `:25:041122`, which leaves structured messages mostly placeholders.
+- **Types can be wrong even when the text is covered.** In row 0 the address `441 JULIE SQUARES, SOUTH KAREN` came back as a postcode and two cities, and `SCARPETTA,COSTANZO` came back as two separate names. Matching ignores the type, so this does not lower the scores.
 - **Overlap is lenient.** A redaction that covers part of a labelled span counts for precision; the exact-boundary figure shows how often the boundaries agree.
 - **Misses stay in the text.** Every labelled span listed as missed or partly redacted is still readable in `protected_text`.
-- **One sample, one domain.** 200 synthetic English financial documents. Other languages, domains and real data will score differently.
+- **One sample, one domain.** 200 synthetic English financial documents. Other languages, domains, real data and later model versions will score differently; rerun to check yours.
+- **Placeholders are pseudonymisation, not anonymity.** Anything missed stays in the text, and the rest of the text can still identify a person.
 
 ## Develop
 
