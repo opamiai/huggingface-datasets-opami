@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import ipaddress
 import json
 import socket
@@ -18,6 +19,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mock_api import MockAPI  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "sample.jsonl"
+
+# What the recipe prints for the three fixture rows against the mock API.
+EXPECTED_COUNTS = """\
+Rows: 3 before, 3 after
+Labelled PII spans in the text: 5 before, 2 after (1 missed, 1 partly redacted)
+Spans found by Opami Protect: 5
+
+Spans found per type (Opami type, count):
+  person.name.full      2
+  banking.IBAN          1
+  banking.invoice       1
+  contact.phone         1
+
+Labelled spans per type (dataset label, before, left after):
+  name              2      0
+  date              1      1
+  iban              1      0
+  phone_number      1      1"""
+
+EXPECTED_SCORES = """\
+Precision: 80.0% (4 of 5 redacted spans overlap a labelled PII span)
+  with exact boundaries: 60.0% (3 of 5)
+Recall: 60.0% (3 of 5 labelled spans fully redacted)
+  at least partly redacted: 80.0%"""
 
 
 @pytest.fixture(autouse=True)
@@ -66,3 +91,12 @@ def fake_hub(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
     monkeypatch.setattr(datasets, "load_dataset", load_dataset)
     return calls
+
+
+def load_space_app() -> Any:
+    """Load space/app.py as a fresh module (it is not a package)."""
+    spec = importlib.util.spec_from_file_location("space_app", ROOT / "space" / "app.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module

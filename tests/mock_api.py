@@ -1,8 +1,12 @@
 """A local stand-in for POST /v1/detect (output "placeholders"), for the tests.
 
 It finds a fixed list of strings, longest first, so the results on the fixture
-are known in advance. It never reads or stores the Authorization header value,
-only whether it is there.
+are known in advance. It records the full Authorization header of every
+request (`auth_headers`), so the tests can prove which key was sent, and
+whether a Bearer header was there (`authorized`). Only test keys ever reach it.
+
+`MockAPI(status=401)` (or 500, ...) answers every request with that status and
+a body in the API's error shape, `{"error": {"code": ..., "message": ...}}`.
 """
 
 from __future__ import annotations
@@ -73,19 +77,38 @@ def detect(body: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+ERRORS: dict[int, tuple[str, str]] = {
+    401: ("unauthorized", "The API key is missing, invalid or revoked."),
+    500: ("internal_error", "Something went wrong on our side."),
+}
+
+
+def error_body(status: int) -> dict[str, Any]:
+    code, message = ERRORS.get(status, ("error", f"HTTP {status}"))
+    return {"error": {"code": code, "message": message}}
+
+
 class MockAPI:
-    def __init__(self) -> None:
+    def __init__(self, status: int | None = None) -> None:
         self.texts: list[str] = []
         self.authorized: list[bool] = []
+        self.auth_headers: list[str] = []
+        self.status = status
         api = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 api.texts.append(body["text"])
-                api.authorized.append(self.headers.get("Authorization", "").startswith("Bearer "))
-                data = json.dumps(detect(body)).encode()
-                status = 200 if self.path == "/v1/detect" else 404
+                auth = self.headers.get("Authorization", "")
+                api.auth_headers.append(auth)
+                api.authorized.append(auth.startswith("Bearer "))
+                if api.status is not None:
+                    status, data = api.status, json.dumps(error_body(api.status)).encode()
+                elif self.path == "/v1/detect":
+                    status, data = 200, json.dumps(detect(body)).encode()
+                else:
+                    status, data = 404, json.dumps(error_body(404)).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))

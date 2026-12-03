@@ -16,10 +16,13 @@ The same flow as the notebook in this recipe: load a pinned sample of
 run `Dataset.map()` with `client.protect(...)` on the text column, and print before/after counts,
 precision, recall and examples of misses and false positives.
 
-Set `OPAMI_API_KEY` as a secret in the Space settings. Every row is one paid call on that key and
-anyone who can open the Space can click the button, so keep the Space private or ask users to
-duplicate it with their own key. One click cleans at most 50 rows.
+Each visitor pastes their own Opami Protect key (create one at https://console.opami.ai). The key
+is used for that click only and is not stored or logged. The Space owner sets no `OPAMI_API_KEY`
+secret. Every row is one paid call on the visitor's key, at most 50 rows per click.
+
+The other option is to publish the Space as private only, with an owner key. This Space does not
+do that: it uses the visitor's own key.
 
 Placeholders are pseudonymisation, not anonymity.
 
-Run it locally: `pip install -r requirements.txt gradio==6.33.0 && OPAMI_API_KEY=opk_... python app.py`
+Run it locally: `pip install -r requirements.txt gradio==6.33.0 && python app.py`, then paste your key in the page.

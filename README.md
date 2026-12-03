@@ -36,7 +36,7 @@ Needs Python 3.10+, an Opami Protect API key and the dataset download (about 3 M
   jupyter notebook notebook/clean_dataset_with_opami_protect.ipynb
   ```
 
-The key is read from the environment only. It is not in this repo, the notebook or the Space.
+The notebook reads the key from the environment only. The Space asks for a pasted key. Neither is in this repo.
 
 ## Run the Space locally
 
@@ -45,10 +45,10 @@ The key is read from the environment only. It is not in this repo, the notebook 
 ```sh
 cd space
 pip install -r requirements.txt gradio==6.33.0
-OPAMI_API_KEY="opk_..." python app.py
+python app.py
 ```
 
-On Hugging Face, set `OPAMI_API_KEY` as a Space secret. Every click spends credit on that key, so keep the Space private or ask people to duplicate it with their own key.
+Then paste your key in the page. Each visitor pastes their own Opami Protect key (create one at https://console.opami.ai); the key is used for that click only and is not stored or logged. The Space owner sets no `OPAMI_API_KEY` secret, and every row is one paid call on the visitor's key, at most 50 rows per click. The other option is to publish the Space as private only, with an owner key; this Space does not do that, it uses the visitor's own key.
 
 ## Honest limits
 
@@ -76,7 +76,7 @@ The notebook prints the misses and false positives of each run; read them before
 
 `opami_recipe.py` is the one source of the helper code. `python scripts/build.py` writes it into the notebook and copies it to `space/`; `python scripts/build.py --check` fails if they are out of date.
 
-The tests use a local mock of `POST /v1/detect` and a three-row fixture in the dataset's format (`tests/fixtures/sample.jsonl`). They need no key and no network (connections other than to this machine are refused). They check the `map()` output, the before/after counts, the precision and recall maths on hand-made spans, that the notebook runs top to bottom, and the Space's flow.
+The tests use a local mock of `POST /v1/detect` and a three-row fixture in the dataset's format (`tests/fixtures/sample.jsonl`). They need no key and no network (connections other than to this machine are refused). They check the `map()` output, the before/after counts, the precision and recall maths on hand-made spans, that the notebook runs top to bottom, and the Space's flow. The Space tests also prove that it makes no call without a pasted key (even with `OPAMI_API_KEY` set), sends the pasted key and no other, and shows the key in no output, log line or error message.
 
 ```sh
 uv sync

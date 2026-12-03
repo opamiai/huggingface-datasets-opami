@@ -10,33 +10,10 @@ from typing import Any
 
 import datasets
 import pytest
-from conftest import ROOT, fixture_rows
+from conftest import EXPECTED_COUNTS, EXPECTED_SCORES, ROOT, fixture_rows
 from opami_protect import OpamiProtect
 
 import opami_recipe as recipe
-
-EXPECTED_COUNTS = """\
-Rows: 3 before, 3 after
-Labelled PII spans in the text: 5 before, 2 after (1 missed, 1 partly redacted)
-Spans found by Opami Protect: 5
-
-Spans found per type (Opami type, count):
-  person.name.full      2
-  banking.IBAN          1
-  banking.invoice       1
-  contact.phone         1
-
-Labelled spans per type (dataset label, before, left after):
-  name              2      0
-  date              1      1
-  iban              1      0
-  phone_number      1      1"""
-
-EXPECTED_SCORES = """\
-Precision: 80.0% (4 of 5 redacted spans overlap a labelled PII span)
-  with exact boundaries: 60.0% (3 of 5)
-Recall: 60.0% (3 of 5 labelled spans fully redacted)
-  at least partly redacted: 80.0%"""
 
 
 def test_map_cleans_the_text_column(api: Any) -> None:
@@ -116,34 +93,6 @@ def test_notebook_stops_without_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OPAMI_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="Set OPAMI_API_KEY first"):
         run_notebook({"__name__": "__main__"})
-
-
-def load_space_app() -> Any:
-    spec = importlib.util.spec_from_file_location("space_app", ROOT / "space" / "app.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_space_runs_the_same_flow(api: Any, fake_hub: list[dict[str, Any]]) -> None:
-    app = load_space_app()
-    counts, scores, examples = app.run(3)
-    assert counts == EXPECTED_COUNTS
-    assert scores == EXPECTED_SCORES
-    assert "Redacted spans with no label (first 5 of 1)" in examples
-
-
-def test_space_caps_rows_and_needs_a_key(
-    api: Any, fake_hub: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    app = load_space_app()
-    calls: list[int] = []
-    monkeypatch.setattr(app, "load_sample", lambda n: calls.append(n) or datasets.Dataset.from_list(fixture_rows()))
-    app.run(10_000)
-    assert calls == [app.MAX_ROWS]
-    monkeypatch.delenv("OPAMI_API_KEY")
-    assert app.run(3)[0] == "Set the OPAMI_API_KEY secret in the Space settings."
 
 
 def test_notebook_and_space_are_built_from_the_source() -> None:
