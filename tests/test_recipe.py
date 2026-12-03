@@ -98,7 +98,7 @@ def run_notebook(scope: dict[str, Any]) -> None:
 
 def test_notebook_runs_top_to_bottom(api: Any, fake_hub: list[dict[str, Any]]) -> None:
     out = io.StringIO()
-    scope: dict[str, Any] = {"__name__": "__notebook__"}
+    scope: dict[str, Any] = {"__name__": "__main__"}
     with contextlib.redirect_stdout(out):
         run_notebook(scope)
 
@@ -115,7 +115,7 @@ def test_notebook_runs_top_to_bottom(api: Any, fake_hub: list[dict[str, Any]]) -
 def test_notebook_stops_without_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OPAMI_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="Set OPAMI_API_KEY first"):
-        run_notebook({"__name__": "__notebook__"})
+        run_notebook({"__name__": "__main__"})
 
 
 def load_space_app() -> Any:

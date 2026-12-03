@@ -31,7 +31,7 @@ def load_sample(n_rows: int = N_ROWS) -> Any:
     return ds.select(range(min(n_rows, len(ds))))
 
 
-def protect_row(client: Any, row: dict[str, Any]) -> dict[str, Any]:
+def protect_row(row: dict[str, Any], client: Any) -> dict[str, Any]:
     """One `client.protect(...)` call per row, for `Dataset.map()`.
 
     Adds `protected_text` (the text with placeholders) and `opami_spans` (JSON
