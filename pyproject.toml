@@ -1,0 +1,25 @@
+[project]
+name = "huggingface-datasets-opami"
+version = "0.1.0"
+description = "Recipe: clean a Hugging Face dataset with Dataset.map() and Opami Protect, then score it against the labels"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["datasets==5.2.0", "opami-protect==0.1.0"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.6"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+extend-exclude = ["notebook"]  # built from opami_recipe.py, which is linted
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
