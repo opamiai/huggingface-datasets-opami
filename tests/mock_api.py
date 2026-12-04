@@ -7,6 +7,7 @@ whether a Bearer header was there (`authorized`). Only test keys ever reach it.
 
 `MockAPI(status=401)` (or 500, ...) answers every request with that status and
 a body in the API's error shape, `{"error": {"code": ..., "message": ...}}`.
+Like the real API, it answers 413 `text_too_long` to a text over 20,000 characters.
 """
 
 from __future__ import annotations
@@ -79,6 +80,7 @@ def detect(body: dict[str, Any]) -> dict[str, Any]:
 
 ERRORS: dict[int, tuple[str, str]] = {
     401: ("unauthorized", "The API key is missing, invalid or revoked."),
+    413: ("text_too_long", "The text is longer than 20,000 characters."),
     500: ("internal_error", "Something went wrong on our side."),
 }
 
@@ -103,7 +105,9 @@ class MockAPI:
                 auth = self.headers.get("Authorization", "")
                 api.auth_headers.append(auth)
                 api.authorized.append(auth.startswith("Bearer "))
-                if api.status is not None:
+                if len(body["text"]) > 20000:
+                    status, data = 413, json.dumps(error_body(413)).encode()
+                elif api.status is not None:
                     status, data = api.status, json.dumps(error_body(api.status)).encode()
                 elif self.path == "/v1/detect":
                     status, data = 200, json.dumps(detect(body)).encode()

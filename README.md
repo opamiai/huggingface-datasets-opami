@@ -70,6 +70,7 @@ The notebook prints the misses and false positives of each run; read them before
 - **Overlap is lenient.** A redaction that covers part of a labelled span counts for precision; the exact-boundary figure shows how often the boundaries agree.
 - **Misses stay in the text.** Every labelled span listed as missed or partly redacted is still readable in `protected_text`.
 - **One sample, one domain.** 200 synthetic English financial documents. Other languages, domains, real data and later model versions will score differently; rerun to check yours.
+- **Rows.** One row is one call of at most 20,000 characters. A longer row raises `TextTooLongError` and stops `Dataset.map()`, with the earlier rows already billed. For longer documents use nemo-curator-opami, which splits them. Empty, whitespace-only and `None` rows come back unchanged with no call and no charge.
 - **Placeholders are pseudonymisation, not anonymity.** Anything missed stays in the text, and the rest of the text can still identify a person.
 
 ## Develop

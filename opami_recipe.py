@@ -38,8 +38,15 @@ def protect_row(row: dict[str, Any], client: Any) -> dict[str, Any]:
     offsets and types of what was found, in the original text). The placeholder
     map holds the real details, so it is not kept: the cleaned dataset has no
     way back to them. The detected text is not kept either.
+
+    Blank or missing text (`None`, empty or whitespace-only) is returned
+    unchanged with no call. Text over 20,000 characters raises
+    `TextTooLongError`, which stops `Dataset.map()`.
     """
-    result = client.protect(row[TEXT_COLUMN])
+    text = row[TEXT_COLUMN]
+    if text is None or (isinstance(text, str) and not text.strip()):
+        return {"protected_text": text, "opami_spans": "[]"}
+    result = client.protect(text)
     spans = [{"start": d.start, "end": d.end, "type": d.type} for d in result.detections]
     return {"protected_text": result.text, "opami_spans": json.dumps(spans)}
 

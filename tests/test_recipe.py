@@ -11,6 +11,7 @@ from typing import Any
 import datasets
 import pytest
 from conftest import EXPECTED_COUNTS, EXPECTED_SCORES, ROOT, fixture_rows
+import opami_protect
 from opami_protect import OpamiProtect
 
 import opami_recipe as recipe
@@ -112,3 +113,53 @@ def test_no_key_in_the_repo() -> None:
         if path.is_file() and not skip & parts and path.suffix in {".py", ".ipynb", ".md", ".txt", ".toml", ".yml"}:
             text = path.read_text(encoding="utf-8").replace(prefix + "...", "")
             assert prefix not in text, path
+
+
+@pytest.mark.parametrize("blank", ["", "   \n\t", None])
+def test_protect_row_skips_blank_rows(api: Any, blank: Any) -> None:
+    with OpamiProtect() as client:
+        out = recipe.protect_row({recipe.TEXT_COLUMN: blank}, client)
+        assert out == {"protected_text": blank, "opami_spans": "[]"}
+        assert api.texts == []
+        out = recipe.protect_row({recipe.TEXT_COLUMN: "Call Ana Silva."}, client)
+    assert out["protected_text"] == "Call [PERSON_1]."
+    assert api.texts == ["Call Ana Silva."]
+
+
+def test_clean_with_blank_rows(api: Any) -> None:
+    texts = ["Call Ana Silva.", "", "   \n\t", None, "Pay GB29NWBK60161331926819 now."]
+    labels = ["[]"] * len(texts)
+    features = datasets.Features(
+        {recipe.TEXT_COLUMN: datasets.Value("string"), recipe.LABEL_COLUMN: datasets.Value("string")}
+    )
+    ds = datasets.Dataset.from_dict({recipe.TEXT_COLUMN: texts, recipe.LABEL_COLUMN: labels}, features=features)
+    with OpamiProtect() as client:
+        cleaned = recipe.clean(ds, client)
+
+    assert api.texts == ["Call Ana Silva.", "Pay GB29NWBK60161331926819 now."]
+    assert cleaned["protected_text"] == ["Call [PERSON_1].", "", "   \n\t", None, "Pay [IBAN_1] now."]
+    assert cleaned["opami_spans"][1:4] == ["[]", "[]", "[]"]
+    report = recipe.score(ds, cleaned)
+    assert report.rows_after == 5
+    recipe.format_examples(report, cleaned)
+
+
+def test_row_limit_is_20000_characters(api: Any) -> None:
+    with OpamiProtect() as client:
+        with pytest.raises(opami_protect.TextTooLongError):
+            recipe.protect_row({recipe.TEXT_COLUMN: "a" * 20001}, client)
+        out = recipe.protect_row({recipe.TEXT_COLUMN: "a" * 20000}, client)
+    assert out["protected_text"] == "a" * 20000
+    assert [len(t) for t in api.texts] == [20001, 20000]
+
+
+def test_limits_are_stated_without_a_link() -> None:
+    nb = json.loads((ROOT / "notebook" / "clean_dataset_with_opami_protect.ipynb").read_text(encoding="utf-8"))
+    cells = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "markdown"]
+    limits = next(c for c in cells if c.startswith("## Honest limits"))
+    for text in ((ROOT / "README.md").read_text(encoding="utf-8"), limits):
+        assert "20,000" in text
+        assert "nemo-curator-opami" in text
+        assert "](" not in text.split("nemo-curator-opami")[0][-1:] + text.split("nemo-curator-opami")[1][:2]
+        assert "github.com/opamiai/nemo-curator-opami" not in text
+        assert "[nemo-curator-opami]" not in text

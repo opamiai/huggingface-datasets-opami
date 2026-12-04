@@ -31,7 +31,7 @@ precision and recall, and the misses and false positives of this run.
 synthetic financial documents with labelled PII spans. Pinned to commit `7b844d1`; \
 the first 200 rows of the English test file, about 275,000 characters.
 - **Needs:** Python 3.10+, an Opami Protect API key in `OPAMI_API_KEY` (create one at \
-<https://console.opami.ai>), and the dataset download. Each row is one paid API call; \
+<https://console.opami.ai>), and the dataset download. Each row is one paid API call of at most 20,000 characters; \
 the API keeps neither the text nor what it found.
 
 **Placeholders are pseudonymisation, not anonymity.** Anything the model misses stays in the \
@@ -76,6 +76,10 @@ every non-space character was redacted.
 still readable, fully or in part, in `protected_text`.
 - **One sample, one domain.** 200 synthetic English financial documents. Other languages, \
 domains, real data and later model versions will score differently; rerun to check yours.
+- **Rows.** One row is one call of at most 20,000 characters. A longer row raises \
+`TextTooLongError` and stops `Dataset.map()`, with the earlier rows already billed. For longer \
+documents use nemo-curator-opami, which splits them. Empty, whitespace-only and `None` rows come \
+back unchanged with no call and no charge.
 - **Placeholders are pseudonymisation, not anonymity.** Anything missed stays in the text, \
 and the rest of the text can still identify a person."""
 
