@@ -9,9 +9,9 @@ import json
 from typing import Any
 
 import datasets
+import opami_protect
 import pytest
 from conftest import EXPECTED_COUNTS, EXPECTED_SCORES, ROOT, fixture_rows
-import opami_protect
 from opami_protect import OpamiProtect
 
 import opami_recipe as recipe
