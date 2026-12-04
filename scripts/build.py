@@ -76,10 +76,10 @@ every non-space character was redacted.
 still readable, fully or in part, in `protected_text`.
 - **One sample, one domain.** 200 synthetic English financial documents. Other languages, \
 domains, real data and later model versions will score differently; rerun to check yours.
-- **Rows.** One row is one call of at most 20,000 characters. A longer row raises \
-`TextTooLongError` and stops `Dataset.map()`, with the earlier rows already billed. For longer \
-documents use nemo-curator-opami, which splits them. Empty, whitespace-only and `None` rows come \
-back unchanged with no call and no charge.
+- **Rows.** Each row is one call of at most 20,000 characters. A longer row raises \
+`TextTooLongError` and stops `Dataset.map()`; rows before it are already billed. For longer \
+documents use nemo-curator-opami, which splits them. Empty, whitespace-only and missing (`None`) \
+rows are returned unchanged with no call and no charge.
 - **Placeholders are pseudonymisation, not anonymity.** Anything missed stays in the text, \
 and the rest of the text can still identify a person."""
 

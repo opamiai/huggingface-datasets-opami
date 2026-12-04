@@ -160,6 +160,7 @@ def test_limits_are_stated_without_a_link() -> None:
     for text in ((ROOT / "README.md").read_text(encoding="utf-8"), limits):
         assert "20,000" in text
         assert "nemo-curator-opami" in text
-        assert "](" not in text.split("nemo-curator-opami")[0][-1:] + text.split("nemo-curator-opami")[1][:2]
+        line = next(ln for ln in text.splitlines() if "nemo-curator-opami" in ln)
+        assert "](" not in line and "http" not in line
         assert "github.com/opamiai/nemo-curator-opami" not in text
         assert "[nemo-curator-opami]" not in text
